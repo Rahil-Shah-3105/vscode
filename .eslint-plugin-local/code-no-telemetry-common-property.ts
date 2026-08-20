@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const telemetryMethods = new Set(['publicLog', 'publicLog2', 'publicLogError', 'publicLogError2']);
 
@@ -67,7 +68,9 @@ export default new class NoTelemetryCommonProperty implements eslint.Rule.RuleMo
 		 * Check whether any property key in an object expression is a reserved common telemetry property.
 		 */
 		function checkObjectForCommonProperties(node: ESTree.ObjectExpression) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			for (const prop of node.properties) {
+				consoleObservableLogger.debug(`>>> Entering checkObjectForCommonProperties(node=${node})`);
 				if (prop.type === 'Property') {
 					let name: string | undefined;
 					if (prop.key.type === 'Identifier') {
@@ -76,6 +79,7 @@ export default new class NoTelemetryCommonProperty implements eslint.Rule.RuleMo
 						name = prop.key.value;
 					}
 					if (name && commonTelemetryProperties.has(name.toLowerCase())) {
+						consoleObservableLogger.debug(`<<< Exiting checkObjectForCommonProperties(node=${node})`);
 						context.report({
 							node: prop.key,
 							messageId: 'noCommonProperty',
@@ -83,11 +87,13 @@ export default new class NoTelemetryCommonProperty implements eslint.Rule.RuleMo
 						});
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		}
 
 		return {
 			['CallExpression[callee.property.type="Identifier"]'](node: ESTree.CallExpression) {
+				consoleObservableLogger.debug(`>>> Entering CallExpression[callee.property.type="Identifier"](node=${node})`);
 				const callee = node.callee;
 				if (callee.type !== 'MemberExpression') {
 					return;
@@ -98,8 +104,10 @@ export default new class NoTelemetryCommonProperty implements eslint.Rule.RuleMo
 				}
 				// The data argument is the second argument for publicLog/publicLog2/publicLogError/publicLogError2
 				const dataArg = node.arguments[1];
+				consoleObservableLogger.debug(`CallExpression[callee.property.type="Identifier"](node=${node}): dataArg → ${dataArg}`);
 				if (dataArg && dataArg.type === 'ObjectExpression') {
 					checkObjectForCommonProperties(dataArg);
+					consoleObservableLogger.debug(`<<< Exiting CallExpression[callee.property.type="Identifier"](node=${node})`);
 				}
 			},
 		};

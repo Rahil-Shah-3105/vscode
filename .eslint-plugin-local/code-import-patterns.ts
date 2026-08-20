@@ -7,6 +7,7 @@ import * as eslint from 'eslint';
 import { TSESTree } from '@typescript-eslint/utils';
 import * as path from 'path';
 import minimatch from 'minimatch';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createImportRuleListener } from './utils.ts';
 
 const REPO_ROOT = path.normalize(path.join(import.meta.dirname, '../'));
@@ -31,6 +32,8 @@ interface LayerAllowRule {
 type RawOption = RawImportPatternsConfig | LayerAllowRule;
 
 function isLayerAllowRule(option: RawOption): option is LayerAllowRule {
+	consoleObservableLogger.debug(`>>> Entering isLayerAllowRule(option=${option})`);
+	consoleObservableLogger.debug(`<<< Exiting isLayerAllowRule(option=${option})`);
 	return !!((option as LayerAllowRule).when && (option as LayerAllowRule).allow);
 }
 
@@ -57,11 +60,15 @@ export default new class implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		const options = context.options as RawOption[];
 		const configs = this._processOptions(options);
+		consoleObservableLogger.debug(`create(context=${context}): configs → ${configs}`);
 		const relativeFilename = getRelativeFilename(context);
+		consoleObservableLogger.debug(`create(context=${context}): relativeFilename → ${relativeFilename}`);
 
 		for (const config of configs) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			if (minimatch(relativeFilename, config.target)) {
 				return createImportRuleListener((node, value) => this._checkImport(context, config, node, value));
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		}
 
@@ -77,6 +84,8 @@ export default new class implements eslint.Rule.RuleModule {
 
 	private _processOptions(options: RawOption[]): ImportPatternsConfig[] {
 		if (this._optionsCache.has(options)) {
+			consoleObservableLogger.debug(`>>> Entering _processOptions(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _processOptions(options=${options})`);
 			return this._optionsCache.get(options)!;
 		}
 
@@ -91,6 +100,8 @@ export default new class implements eslint.Rule.RuleModule {
 		}
 
 		function orSegment(variants: Layer[]): string {
+			consoleObservableLogger.debug(`>>> Entering orSegment(variants=${variants})`);
+			consoleObservableLogger.debug(`<<< Exiting orSegment(variants=${variants})`);
 			return (variants.length === 1 ? variants[0] : `{${variants.join(',')}}`);
 		}
 
@@ -124,8 +135,10 @@ export default new class implements eslint.Rule.RuleModule {
 
 		function findLayer(layer: Layer): ILayerRule | null {
 			for (const layerRule of layerRules) {
+				consoleObservableLogger.debug(`>>> Entering findLayer(layer=${layer})`);
 				if (layerRule.layer === layer) {
 					return layerRule;
+				consoleObservableLogger.debug(`<<< Exiting findLayer(layer=${layer})`);
 				}
 			}
 			return null;
@@ -136,6 +149,8 @@ export default new class implements eslint.Rule.RuleModule {
 			const testRestrictions: string[] = [...testAllow];
 
 			if (layerRule.isBrowser) {
+				consoleObservableLogger.debug(`>>> Entering generateConfig(layerRule=${layerRule},target=${target},rawRestrictions=${rawRestrictions})`);
+				consoleObservableLogger.debug(`<<< Exiting generateConfig(layerRule=${layerRule},target=${target},rawRestrictions=${rawRestrictions})`);
 				restrictions.push(...browserAllow);
 			}
 
@@ -191,6 +206,8 @@ export default new class implements eslint.Rule.RuleModule {
 			const target = option.target;
 			const targetIsVS = /^src\/vs\//.test(target);
 			const restrictions = (typeof option.restrictions === 'string' ? [option.restrictions] : option.restrictions).slice(0);
+			consoleObservableLogger.debug(`_processOptions(options=${options}): restrictions → ${restrictions}`);
+			consoleObservableLogger.debug(`_processOptions(options=${options}): targetIsVS → ${targetIsVS}`);
 
 			if (targetIsVS) {
 				// Always add "vs/nls" and "vs/amdX"
@@ -201,6 +218,7 @@ export default new class implements eslint.Rule.RuleModule {
 			if (targetIsVS && option.layer) {
 				// single layer => simple substitution for /~
 				const layerRule = findLayer(option.layer);
+				consoleObservableLogger.debug(`_processOptions(options=${options}): layerRule → ${layerRule}`);
 				if (layerRule) {
 					const [config, testConfig] = generateConfig(layerRule, target, restrictions);
 					if (option.test) {
@@ -225,8 +243,10 @@ export default new class implements eslint.Rule.RuleModule {
 	}
 
 	private _checkImport(context: eslint.Rule.RuleContext, config: ImportPatternsConfig, node: TSESTree.Node, importPath: string) {
+		consoleObservableLogger.debug(`>>> Entering _checkImport(context=${context},config=${config},node=${node},importPath=${importPath})`);
 		const targetIsVS = /^src\/vs\//.test(getRelativeFilename(context));
 		if (targetIsVS) {
+		consoleObservableLogger.debug(`_checkImport(context=${context},config=${config},node=${node},importPath=${importPath}): targetIsVS → ${targetIsVS}`);
 
 			// ESM: check for import ending with ".js" or ".css"
 			if (importPath[0] === '.' && !importPath.endsWith('.js') && !importPath.endsWith('.css')) {
@@ -248,11 +268,14 @@ export default new class implements eslint.Rule.RuleModule {
 		// resolve relative paths
 		if (importPath[0] === '.') {
 			const relativeFilename = getRelativeFilename(context);
+			consoleObservableLogger.debug(`_checkImport(context=${context},config=${config},node=${node},importPath=${importPath}): relativeFilename → ${relativeFilename}`);
 			importPath = path.posix.join(path.posix.dirname(relativeFilename), importPath);
 			if (/^src\/vs\//.test(importPath)) {
 				// resolve using base url
 				importPath = importPath.substring('src/'.length);
 			}
+			consoleObservableLogger.debug(`_checkImport(context=${context},config=${config},node=${node},importPath=${importPath}): importPath → ${importPath}`);
+			consoleObservableLogger.debug(`<<< Exiting _checkImport(context=${context},config=${config},node=${node},importPath=${importPath})`);
 		}
 
 		const restrictions = config.restrictions;
@@ -282,6 +305,9 @@ export default new class implements eslint.Rule.RuleModule {
  * Returns the filename relative to the project root and using `/` as separators
  */
 function getRelativeFilename(context: eslint.Rule.RuleContext): string {
+	consoleObservableLogger.debug(`>>> Entering getRelativeFilename(context=${context})`);
 	const filename = path.normalize(context.filename);
+	consoleObservableLogger.debug(`getRelativeFilename(context=${context}): filename → ${filename}`);
+	consoleObservableLogger.debug(`<<< Exiting getRelativeFilename(context=${context})`);
 	return filename.substring(REPO_ROOT.length).replace(/\\/g, '/');
 }

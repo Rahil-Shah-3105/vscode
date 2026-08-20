@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join } from 'path';
 import { createImportRuleListener } from './utils.ts';
 
@@ -22,7 +23,9 @@ export default new class NoNlsInStandaloneEditorRule implements eslint.Rule.Rule
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		if (/vs(\/|\\)editor/.test(context.filename)) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			// the vs/editor folder is allowed to use the standalone editor
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			return {};
 		}
 

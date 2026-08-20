@@ -6,12 +6,17 @@
 import { AST_NODE_TYPES, TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function isStringLiteral(node: TSESTree.Node | ESTree.Node | null | undefined): node is TSESTree.StringLiteral {
+	consoleObservableLogger.debug(`>>> Entering isStringLiteral(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isStringLiteral(node=${node})`);
 	return !!node && node.type === AST_NODE_TYPES.Literal && typeof node.value === 'string';
 }
 
 function isDoubleQuoted(node: TSESTree.StringLiteral): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDoubleQuoted(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isDoubleQuoted(node=${node})`);
 	return node.raw[0] === '"' && node.raw[node.raw.length - 1] === '"';
 }
 
@@ -42,15 +47,21 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		const externalizedStringLiterals = new Map<string, { call: TSESTree.CallExpression; message: TSESTree.Node }[]>();
+		consoleObservableLogger.debug(`create(context=${context}): externalizedStringLiterals → ${externalizedStringLiterals}`);
 		const doubleQuotedStringLiterals = new Set<TSESTree.Node>();
+		consoleObservableLogger.debug(`create(context=${context}): doubleQuotedStringLiterals → ${doubleQuotedStringLiterals}`);
 
 		function collectDoubleQuotedStrings(node: ESTree.Literal) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			if (isStringLiteral(node) && isDoubleQuoted(node)) {
+				consoleObservableLogger.debug(`>>> Entering collectDoubleQuotedStrings(node=${node})`);
 				doubleQuotedStringLiterals.add(node);
+				consoleObservableLogger.debug(`<<< Exiting collectDoubleQuotedStrings(node=${node})`);
 			}
 		}
 
 		function visitLocalizeCall(node: TSESTree.CallExpression) {
+		consoleObservableLogger.debug(`>>> Entering visitLocalizeCall(node=${node})`);
 
 			// localize(key, message)
 			const [keyNode, messageNode] = node.arguments;
@@ -83,6 +94,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 			}
 			if (typeof key === 'string') {
 				let array = externalizedStringLiterals.get(key);
+				consoleObservableLogger.debug(`visitLocalizeCall(node=${node}): array → ${array}`);
 				if (!array) {
 					array = [];
 					externalizedStringLiterals.set(key, array);
@@ -95,6 +107,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 			// sure it is a string-literal
 			doubleQuotedStringLiterals.delete(messageNode);
 			if (!isStringLiteral(messageNode)) {
+				consoleObservableLogger.debug(`<<< Exiting visitLocalizeCall(node=${node})`);
 				context.report({
 					loc: messageNode.loc,
 					messageId: 'badMessage',
@@ -104,6 +117,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 		}
 
 		function visitL10NCall(node: TSESTree.CallExpression) {
+		consoleObservableLogger.debug(`>>> Entering visitL10NCall(node=${node})`);
 
 			// localize(key, message)
 			const [messageNode] = (node as TSESTree.CallExpression).arguments;			// remove message-argument from doubleQuoted list and make
@@ -115,6 +129,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 					if (prop.type === AST_NODE_TYPES.Property) {
 						if (prop.key.type === AST_NODE_TYPES.Identifier && prop.key.name === 'message') {
 							doubleQuotedStringLiterals.delete(prop.value);
+							consoleObservableLogger.debug(`<<< Exiting visitL10NCall(node=${node})`);
 							break;
 						}
 					}
@@ -123,6 +138,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 		}
 
 		function reportBadStringsAndBadKeys() {
+			consoleObservableLogger.debug('>>> Entering reportBadStringsAndBadKeys()');
 			// (1)
 			// report all strings that are in double quotes
 			for (const node of doubleQuotedStringLiterals) {
@@ -172,6 +188,7 @@ export default new class NoUnexternalizedStrings implements eslint.Rule.RuleModu
 					}
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting reportBadStringsAndBadKeys()');
 		}
 
 		return {

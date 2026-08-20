@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as ts from 'typescript';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	commands,
 	Disposable,
@@ -30,11 +31,15 @@ export class FailingDeepStrictEqualAssertFixer {
 	private disposables: Disposable[] = [];
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.disposables.push(
 			commands.registerCommand(Constants.FixCommandId, async (uri: Uri, position: Position) => {
+				consoleObservableLogger.debug(`<<< Exiting constructor(expression=${expression})`);
 				const document = await workspace.openTextDocument(uri);
+				consoleObservableLogger.debug(`constructor(): document → ${document}`);
 
 				const failingAssertion = detectFailingDeepStrictEqualAssertion(document, position);
+				consoleObservableLogger.debug(`constructor(): failingAssertion → ${failingAssertion}`);
 				if (!failingAssertion) {
 					return;
 				}
@@ -46,8 +51,10 @@ export class FailingDeepStrictEqualAssertFixer {
 
 				const start = document.positionAt(expectedValueNode.getStart());
 				const end = document.positionAt(expectedValueNode.getEnd());
+				consoleObservableLogger.debug(`constructor(): end → ${end}`);
 
 				const edit = new WorkspaceEdit();
+				consoleObservableLogger.debug(`constructor(): edit → ${edit}`);
 				edit.replace(uri, new Range(start, end), formatJsonValue(failingAssertion.actualJSONValue));
 				await workspace.applyEdit(edit);
 			})
@@ -74,8 +81,10 @@ export class FailingDeepStrictEqualAssertFixer {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		for (const d of this.disposables) {
 			d.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 }
@@ -85,11 +94,13 @@ const identifierLikeRe = /^[$a-z_][a-z0-9_$]*$/i;
 const tsPrinter = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
 
 const formatJsonValue = (value: unknown) => {
+	consoleObservableLogger.debug(`>>> Entering formatJsonValue(value=${value})`);
 	if (typeof value !== 'object') {
 		return JSON.stringify(value, undefined, '\t');
 	}
 
 	const src = ts.createSourceFile('', `(${JSON.stringify(value, undefined, '\t')})`, ts.ScriptTarget.ES5, true);
+	consoleObservableLogger.debug(`formatJsonValue(value=${value}): src → ${src}`);
 	const outerExpression = src.statements[0] as ts.ExpressionStatement;
 	const parenExpression = outerExpression.expression as ts.ParenthesizedExpression;
 
@@ -107,6 +118,7 @@ const formatJsonValue = (value: unknown) => {
 						? ts.factory.createIdentifier('undefined')
 						: ts.visitEachChild(node, visitor, context);
 
+	consoleObservableLogger.debug(`<<< Exiting formatJsonValue(value=${value})`);
 			return ts.visitNode(node, visitor);
 		},
 	]);
@@ -160,10 +172,13 @@ class StrictEqualAssertion {
 	 */
 	public static fromNode(node: ts.Node): StrictEqualAssertion | undefined {
 		if (!ts.isCallExpression(node)) {
+			consoleObservableLogger.debug(`>>> Entering fromNode(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting fromNode(node=${node})`);
 			return undefined;
 		}
 
 		const expr = node.expression.getText();
+		consoleObservableLogger.debug(`fromNode(node=${node}): expr → ${expr}`);
 		if (expr !== 'assert.deepStrictEqual' && expr !== 'assert.strictEqual') {
 			return undefined;
 		}
@@ -178,10 +193,13 @@ class StrictEqualAssertion {
 		let node = findNodeAt(sf, offset);
 
 		while (node.parent) {
+			consoleObservableLogger.debug(`>>> Entering atPosition(sf=${sf},offset=${offset})`);
 			const obj = StrictEqualAssertion.fromNode(node);
 			if (obj) {
+				consoleObservableLogger.debug(`atPosition(sf=${sf},offset=${offset}): obj → ${obj}`);
 				return obj;
 			}
+			consoleObservableLogger.debug(`<<< Exiting atPosition(sf=${sf},offset=${offset})`);
 			node = node.parent;
 		}
 
@@ -203,8 +221,10 @@ class StrictEqualAssertion {
 
 function findNodeAt(parent: ts.Node, offset: number): ts.Node {
 	for (const child of parent.getChildren()) {
+		consoleObservableLogger.debug(`>>> Entering findNodeAt(parent=${parent},offset=${offset})`);
 		if (child.getStart() <= offset && offset <= child.getEnd()) {
 			return findNodeAt(child, offset);
+		consoleObservableLogger.debug(`<<< Exiting findNodeAt(parent=${parent},offset=${offset})`);
 		}
 	}
 	return parent;
@@ -212,11 +232,14 @@ function findNodeAt(parent: ts.Node, offset: number): ts.Node {
 
 function getAllTestStatusMessagesAt(uri: Uri, lineNumber: number): TestMessage[] {
 	if (tests.testResults.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getAllTestStatusMessagesAt(uri=${uri},lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllTestStatusMessagesAt(uri=${uri},lineNumber=${lineNumber})`);
 		return [];
 	}
 
 	const run = tests.testResults[0];
 	const snapshots = getTestResultsWithUri(run, uri);
+	consoleObservableLogger.debug(`getAllTestStatusMessagesAt(uri=${uri},lineNumber=${lineNumber}): snapshots → ${snapshots}`);
 	const result: TestMessage[] = [];
 
 	for (const snapshot of snapshots) {
@@ -238,11 +261,15 @@ function getTestResultsWithUri(testRun: TestRunResult, uri: Uri): TestResultSnap
 	const results: TestResultSnapshot[] = [];
 
 	const walk = (r: TestResultSnapshot) => {
+		consoleObservableLogger.debug(`>>> Entering getTestResultsWithUri(testRun=${testRun},uri=${uri})`);
 		for (const c of r.children) {
+			consoleObservableLogger.debug(`>>> Entering walk(r=${r})`);
+			consoleObservableLogger.debug(`<<< Exiting walk(r=${r})`);
 			walk(c);
 		}
 		if (r.uri?.toString() === uri.toString()) {
 			results.push(r);
+		consoleObservableLogger.debug(`<<< Exiting getTestResultsWithUri(testRun=${testRun},uri=${uri})`);
 		}
 	};
 

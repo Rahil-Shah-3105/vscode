@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 /**
@@ -29,10 +30,13 @@ export default new class NoInOperator implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		function checkInOperator(inNode: ESTree.BinaryExpression) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			const node = inNode as TSESTree.BinaryExpression;
 			// Check if we're inside a type predicate function
+			consoleObservableLogger.debug(`>>> Entering checkInOperator(inNode=${inNode})`);
 			const ancestors = context.sourceCode.getAncestors(node as ESTree.Node);
 
+			consoleObservableLogger.debug(`checkInOperator(inNode=${inNode}): ancestors → ${ancestors}`);
 			for (const ancestor of ancestors) {
 				if (ancestor.type === 'FunctionDeclaration' ||
 					ancestor.type === 'FunctionExpression' ||
@@ -51,6 +55,8 @@ export default new class NoInOperator implements eslint.Rule.RuleModule {
 				node,
 				messageId: 'noInOperator'
 			});
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting checkInOperator(inNode=${inNode})`);
 		}
 
 		return {

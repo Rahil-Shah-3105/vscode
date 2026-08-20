@@ -5,6 +5,7 @@
 
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Enforces that all parameter properties have an explicit access modifier (public, protected, private).
@@ -15,6 +16,7 @@ export default new class implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		function check(node: TSESTree.TSParameterProperty) {
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 
 			// For now, only apply to injected services
 			const firstDecorator = node.decorators?.at(0);
@@ -33,6 +35,7 @@ export default new class implements eslint.Rule.RuleModule {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			['TSParameterProperty']: check,
 		};

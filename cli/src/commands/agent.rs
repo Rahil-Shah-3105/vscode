@@ -47,7 +47,9 @@ pub async fn connect_explicit(
 	address: Option<&str>,
 	tunnel_name: Option<&str>,
 ) -> Result<Client, AnyError> {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	let client = match (address, tunnel_name) {
+		log::debug!(">>> Entering connect_explicit(address={:?},tunnel_name={:?})", address, tunnel_name);
 		(Some(addr), _) => connect_ws(addr).await?,
 		(None, Some(name)) => connect_via_tunnel(ctx, name).await?,
 		(None, None) => unreachable!(
@@ -71,6 +73,7 @@ pub async fn connect_explicit(
 /// Like [`connect_explicit`], the returned client is initialized but not yet
 /// authenticated; use [`request_with_auth`] for calls that may need it.
 pub async fn connect_to_endpoint(endpoint: &AgentHostEndpointMetadata) -> Result<Client, AnyError> {
+	log::debug!(">>> Entering connect_to_endpoint()");
 	let client = match &endpoint.endpoint {
 		AgentHostEndpointAddress::Tcp { host, port } => {
 			let dial_host = crate::commands::agent_host::dial_host(Some(host));
@@ -92,6 +95,7 @@ pub async fn connect_to_endpoint(endpoint: &AgentHostEndpointMetadata) -> Result
 /// Shared final step of establishing an AHP session: performs the
 /// protocol `initialize` handshake common to every connection kind.
 async fn initialize_client(client: &Client) -> Result<(), AnyError> {
+	log::debug!(">>> Entering initialize_client()");
 	client
 		.initialize(
 			"code-cli".into(),
@@ -105,6 +109,7 @@ async fn initialize_client(client: &Client) -> Result<(), AnyError> {
 
 /// Opens a WebSocket connection and creates an AHP client.
 async fn connect_ws(address: &str) -> Result<Client, AnyError> {
+	log::debug!(">>> Entering connect_ws(address={})", address);
 	let (ws_stream, _) = connect_async(address)
 		.await
 		.map_err(|e| wrap(e, format!("Failed to connect to agent host at {address}")))?;
@@ -122,6 +127,7 @@ async fn connect_ws(address: &str) -> Result<Client, AnyError> {
 /// [`connect_via_tunnel`]. This is how the CLI reaches `editor`-owned
 /// registry endpoints, which are never TCP.
 async fn connect_ws_over_socket(path: &str, connection_token: &str) -> Result<Client, AnyError> {
+	log::debug!(">>> Entering connect_ws_over_socket(path={},connection_token=<redacted>)", path);
 	let pipe = get_socket_rw_stream(std::path::Path::new(path))
 		.await
 		.map_err(|e| {
@@ -160,6 +166,7 @@ struct WsTransport<S, G = ()> {
 
 impl<S, G> WsTransport<S, G> {
 	fn new(inner: WebSocketStream<S>, guard: G) -> Self {
+		log::debug!(">>> Entering new()");
 		Self {
 			inner,
 			_guard: guard,
@@ -173,6 +180,7 @@ where
 	G: Send + 'static,
 {
 	async fn send(&mut self, msg: TransportMessage) -> Result<(), TransportError> {
+		log::debug!(">>> Entering send()");
 		let frame = match msg {
 			TransportMessage::Parsed(m) => {
 				let s = serde_json::to_string(&m)
@@ -189,6 +197,7 @@ where
 	}
 
 	async fn recv(&mut self) -> Result<Option<TransportMessage>, TransportError> {
+		log::debug!(">>> Entering recv()");
 		loop {
 			match self.inner.next().await {
 				None => return Ok(None),
@@ -206,6 +215,7 @@ where
 	}
 
 	async fn close(&mut self) -> Result<(), TransportError> {
+		log::debug!(">>> Entering close()");
 		self.inner
 			.close(None)
 			.await
@@ -217,6 +227,7 @@ where
 /// by name, opens a direct-tcpip channel to the agent host port, performs
 /// a WebSocket handshake over the raw stream, then creates an AHP client.
 async fn connect_via_tunnel(ctx: &CommandContext, name: &str) -> Result<Client, AnyError> {
+	log::debug!(">>> Entering connect_via_tunnel(name={})", name);
 	let auth = Auth::new(&ctx.paths, ctx.log.clone());
 	let mut dt = DevTunnels::new_remote_tunnel(&ctx.log, auth, &ctx.paths);
 
@@ -256,6 +267,7 @@ static AUTH_SERIALIZE: LazyLock<AsyncMutex<()>> = LazyLock::new(|| AsyncMutex::n
 /// a live AHP client.
 async fn serialize_auth<T, F, Fut>(authenticate: F) -> T
 where
+	log::debug!(">>> Entering serialize_auth()");
 	F: FnOnce() -> Fut,
 	Fut: std::future::Future<Output = T>,
 {
@@ -269,6 +281,7 @@ pub async fn request_with_auth<P, R>(
 	ctx: &CommandContext,
 	client: &Client,
 	method: &str,
+	log::debug!(">>> Entering request_with_auth(method={})", method);
 	params: P,
 ) -> Result<R, AnyError>
 where
@@ -289,6 +302,7 @@ where
 			client
 				.request::<P, R>(method, params)
 				.await
+				log::debug!(">>> Entering is_auth_required()");
 				.map_err(|e| wrap(e, format!("Failed after authentication: {method}")).into())
 		}
 		Err(e) => Err(wrap(e, format!("Request failed: {method}")).into()),
@@ -296,10 +310,12 @@ where
 }
 
 fn is_auth_required(err: &ahp::ClientError) -> bool {
+	log::debug!(">>> Entering is_auth_required()");
 	matches!(err, ahp::ClientError::Rpc(e) if e.code == ahp_error_codes::AUTH_REQUIRED)
 }
 
 fn parse_protected_resources(err: &ahp::ClientError) -> Vec<ProtectedResourceMetadata> {
+	log::debug!(">>> Entering parse_protected_resources()");
 	if let ahp::ClientError::Rpc(e) = err {
 		if let Some(data) = &e.data {
 			if let Ok(resources) =
@@ -313,6 +329,7 @@ fn parse_protected_resources(err: &ahp::ClientError) -> Vec<ProtectedResourceMet
 }
 
 fn provider_for_resource(resource: &ProtectedResourceMetadata) -> Option<AuthProvider> {
+	log::debug!(">>> Entering provider_for_resource()");
 	for server in resource
 		.authorization_servers
 		.as_deref()
@@ -331,6 +348,7 @@ fn provider_for_resource(resource: &ProtectedResourceMetadata) -> Option<AuthPro
 async fn authenticate_from_error(
 	ctx: &CommandContext,
 	client: &Client,
+	log::debug!(">>> Entering authenticate_from_error()");
 	err: &ahp::ClientError,
 ) -> Result<(), AnyError> {
 	let resources = parse_protected_resources(err);
@@ -393,6 +411,7 @@ mod tests {
 	/// `tunnels::agent_host` tests), rather than mocking the transport.
 	#[tokio::test]
 	async fn connect_ws_over_socket_completes_handshake_over_a_real_socket() {
+		log::debug!(">>> Entering connect_ws_over_socket_completes_handshake_over_a_real_socket()");
 		let path = get_socket_name();
 		let mut listener = listen_socket_rw_stream(&path).await.unwrap();
 
@@ -426,6 +445,7 @@ mod tests {
 	/// task B's concurrent `serialize_auth` call.
 	#[tokio::test]
 	async fn serialize_auth_releases_guard_before_caller_retries() {
+		log::debug!(">>> Entering serialize_auth_releases_guard_before_caller_retries()");
 		let host_a = tokio::spawn(async {
 			serialize_auth(|| async {}).await;
 			// Simulates a slow/hung host's retried RPC, which happens

@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 export default new class ApiTypeDiscrimination implements eslint.Rule.RuleModule {
@@ -20,14 +21,17 @@ export default new class ApiTypeDiscrimination implements eslint.Rule.RuleModule
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		return {
 			['TSPropertySignature[optional=false] TSTypeAnnotation TSLiteralType Literal']: (node: ESTree.Literal) => {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 				const raw = String((node as TSESTree.Literal).raw);
 
+				consoleObservableLogger.debug(`create(context=${context}): raw → ${raw}`);
 				if (/^('|").*\1$/.test(raw)) {
 
 					context.report({
 						node: node,
 						messageId: 'noTypeDiscrimination'
 					});
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				}
 			}
 		};

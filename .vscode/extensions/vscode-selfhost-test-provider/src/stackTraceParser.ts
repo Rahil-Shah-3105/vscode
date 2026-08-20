@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ const getLabelRe = /^\W*at (.*) \($/;
 export class StackTraceParser {
     /** Gets whether the stacktrace has any locations in it. */
     public static isStackLike(str: string) {
+		consoleObservableLogger.debug(`>>> Entering isStackLike(str=${str})`);
+		consoleObservableLogger.debug(`<<< Exiting isStackLike(str=${str})`);
         return re1.test(str) || re2.test(str);
     }
     constructor(private readonly stack: string) { }

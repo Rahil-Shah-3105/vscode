@@ -8,6 +8,7 @@ import * as eslint from 'eslint';
 import { builtinModules } from 'module';
 import { join, normalize, relative } from 'path';
 import minimatch from 'minimatch';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createImportRuleListener } from './utils.ts';
 
 const nodeBuiltins = new Set([
@@ -37,9 +38,12 @@ export default new class implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		const allowedPaths = context.options as string[];
 		const filePath = normalize(relative(REPO_ROOT, normalize(context.filename))).replace(/\\/g, '/');
+		consoleObservableLogger.debug(`create(context=${context}): filePath → ${filePath}`);
 
 		// Skip whitelisted files
 		if (allowedPaths.some(pattern => filePath === pattern || minimatch(filePath, pattern))) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			return {};
 		}
 

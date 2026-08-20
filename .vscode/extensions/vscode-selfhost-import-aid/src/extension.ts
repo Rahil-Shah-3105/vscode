@@ -6,8 +6,10 @@
 import * as vscode from 'vscode';
 import * as ts from 'typescript';
 import * as path from 'path';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export async function activate(context: vscode.ExtensionContext) {
+consoleObservableLogger.debug(`>>> Entering activate(context=${context})`);
 
 	const fileIndex = new class {
 
@@ -18,20 +20,26 @@ export async function activate(context: vscode.ExtensionContext) {
 		private readonly _index = new Map<string, vscode.Uri>();
 
 		constructor() {
+			consoleObservableLogger.debug('>>> Entering constructor()');
 			const watcher = vscode.workspace.createFileSystemWatcher('**/*.ts', false, true, false);
 			this._disposables.push(watcher.onDidChange(e => { this._index.set(e.toString(), e); }));
+			consoleObservableLogger.debug(`constructor(): watcher → ${watcher}`);
 			this._disposables.push(watcher.onDidDelete(e => { this._index.delete(e.toString()); }));
 			this._disposables.push(watcher);
 
 			this._refresh(false);
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		dispose(): void {
 			for (const disposable of this._disposables) {
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 				disposable.dispose();
 			}
 			this._disposables = [];
 			this._index.clear();
+			consoleObservableLogger.debug(`dispose(): this._disposables → ${this._disposables}`);
 		}
 
 		async all(token: vscode.CancellationToken) {
@@ -46,6 +54,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		}
 
 		private _refresh(clear: boolean) {
+			consoleObservableLogger.debug(`>>> Entering _refresh(clear=${clear})`);
 			// TODO@jrieken LATEST API! findFiles2New
 			this._currentRun = vscode.workspace.findFiles('src/vs/**/*.ts', '{**/node_modules/**,**/extensions/**}').then(all => {
 				if (clear) {
@@ -53,6 +62,7 @@ export async function activate(context: vscode.ExtensionContext) {
 				}
 				for (const item of all) {
 					this._index.set(item.toString(), item);
+					consoleObservableLogger.debug(`<<< Exiting _refresh(clear=${clear})`);
 				}
 			});
 		}
@@ -62,6 +72,8 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	function findNodeAtPosition(document: vscode.TextDocument, node: ts.Node, position: vscode.Position): ts.Node | undefined {
 		if (node.getStart() <= document.offsetAt(position) && node.getEnd() >= document.offsetAt(position)) {
+			consoleObservableLogger.debug(`>>> Entering findNodeAtPosition(document=${document},node=${node},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting findNodeAtPosition(document=${document},node=${node},position=${position})`);
 			return ts.forEachChild(node, child => findNodeAtPosition(document, child, position)) || node;
 		}
 		return undefined;
@@ -69,8 +81,11 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	function findImportAt(document: vscode.TextDocument, position: vscode.Position): ts.ImportDeclaration | undefined {
 		const sourceFile = ts.createSourceFile(document.fileName, document.getText(), ts.ScriptTarget.Latest, true);
+		consoleObservableLogger.debug(`findImportAt(document=${document},position=${position}): sourceFile → ${sourceFile}`);
 		const node = findNodeAtPosition(document, sourceFile, position);
 		if (node && ts.isStringLiteral(node) && ts.isImportDeclaration(node.parent)) {
+			consoleObservableLogger.debug(`>>> Entering findImportAt(document=${document},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting findImportAt(document=${document},position=${position})`);
 			return node.parent;
 		}
 		return undefined;
@@ -202,24 +217,32 @@ export async function activate(context: vscode.ExtensionContext) {
 		private _provideFixesForDiag(document: vscode.TextDocument, diag: vscode.Diagnostic, uris: Iterable<vscode.Uri>): vscode.CodeAction[] {
 
 			const node = findImportAt(document, diag.range.start)?.moduleSpecifier;
+			consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): node → ${node}`);
 			if (!node || !ts.isStringLiteral(node)) {
+				consoleObservableLogger.debug(`>>> Entering _provideFixesForDiag(document=${document},diag=${diag},uris=${uris})`);
+				consoleObservableLogger.debug(`<<< Exiting _provideFixesForDiag(document=${document},diag=${diag},uris=${uris})`);
 				return [];
 			}
 
 			const nodeRange = new vscode.Range(document.positionAt(node.pos), document.positionAt(node.end));
+			consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): nodeRange → ${nodeRange}`);
 			const name = path.basename(node.text, path.extname(node.text));
+			consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): name → ${name}`);
 
 			const result: vscode.CodeAction[] = [];
 
 			for (const item of uris) {
 				if (path.basename(item.path, path.extname(item.path)) === name) {
 					let relativePath = path.relative(path.dirname(document.uri.path), item.path).replace(/\.ts$/, '.js');
+					consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): relativePath → ${relativePath}`);
 					relativePath = relativePath.startsWith('.') ? relativePath : `./${relativePath}`;
 
 					const action = new vscode.CodeAction(`Fix to '${relativePath}'`, ImportCodeActions.FixKind);
+					consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): action → ${action}`);
 					action.edit = new vscode.WorkspaceEdit();
 					action.edit.replace(document.uri, nodeRange, ` '${relativePath}'`);
 					action.diagnostics = [diag];
+					consoleObservableLogger.debug(`_provideFixesForDiag(document=${document},diag=${diag},uris=${uris}): action.diagnostics → ${action.diagnostics}`);
 					result.push(action);
 				}
 			}
@@ -231,4 +254,5 @@ export async function activate(context: vscode.ExtensionContext) {
 	context.subscriptions.push(fileIndex);
 	context.subscriptions.push(vscode.languages.registerCompletionItemProvider(selector, completionProvider));
 	context.subscriptions.push(vscode.languages.registerCodeActionsProvider(selector, new ImportCodeActions(), { providedCodeActionKinds: [ImportCodeActions.FixKind, ImportCodeActions.SourceKind] }));
+	consoleObservableLogger.debug(`<<< Exiting activate(context=${context})`);
 }

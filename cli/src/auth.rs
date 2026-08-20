@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 use crate::{
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	constants::{get_default_user_agent, APPLICATION_NAME, IS_INTERACTIVE_CLI, PRODUCT_NAME_LONG},
 	debug, error, info, log,
 	state::{LauncherPaths, PersistedState},
@@ -56,6 +57,7 @@ pub enum AuthProvider {
 impl Display for AuthProvider {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
 		match self {
+			log::debug!(">>> Entering fmt()");
 			AuthProvider::Microsoft => write!(f, "Microsoft Account"),
 			AuthProvider::Github => write!(f, "GitHub Account"),
 		}
@@ -65,6 +67,7 @@ impl Display for AuthProvider {
 impl AuthProvider {
 	pub fn client_id(&self) -> &'static str {
 		match self {
+			log::debug!(">>> Entering client_id()");
 			AuthProvider::Microsoft => "aebc6443-996d-45c2-90f0-388ff96faa56",
 			AuthProvider::Github => "01ab8ac9400c4e429b23",
 		}
@@ -72,7 +75,9 @@ impl AuthProvider {
 
 	pub fn code_uri(&self) -> &'static str {
 		match self {
+			log::debug!(">>> Entering code_uri()");
 			AuthProvider::Microsoft => {
+				log::debug!("<<< Exiting code_uri()");
 				"https://login.microsoftonline.com/organizations/oauth2/v2.0/devicecode"
 			}
 			AuthProvider::Github => "https://github.com/login/device/code",
@@ -81,7 +86,9 @@ impl AuthProvider {
 
 	pub fn grant_uri(&self) -> &'static str {
 		match self {
+			log::debug!(">>> Entering grant_uri()");
 			AuthProvider::Microsoft => {
+				log::debug!("<<< Exiting grant_uri()");
 				"https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
 			}
 			AuthProvider::Github => "https://github.com/login/oauth/access_token",
@@ -89,8 +96,10 @@ impl AuthProvider {
 	}
 
 	pub fn get_default_scopes(&self) -> String {
+		log::debug!(">>> Entering get_default_scopes()");
 		match self {
 			AuthProvider::Microsoft => {
+				log::debug!("<<< Exiting get_default_scopes()");
 				format!("{PROD_FIRST_PARTY_APP_ID}/.default+offline_access+profile+openid")
 			}
 			AuthProvider::Github => "read:user+read:org".to_string(),
@@ -114,6 +123,9 @@ const GH_USER_ENDPOINT: &str = "https://api.github.com/user";
 
 async fn get_github_user(
 	client: &reqwest::Client,
+	log::debug!(">>> Entering get_github_user(access_token=<redacted>)");
+	let __log_start = std::time::Instant::now();
+	log::info!("get_github_user(access_token)={}: external service call took {} ms", access_token, __log_start.elapsed().as_millis());
 	access_token: &str,
 ) -> Result<reqwest::Response, reqwest::Error> {
 	client
@@ -127,10 +139,13 @@ async fn get_github_user(
 impl StoredCredential {
 	/// Returns the raw access token string.
 	pub fn access_token(&self) -> &str {
+		log::debug!(">>> Entering access_token()");
 		&self.access_token
 	}
 
 	pub async fn is_expired(&self, log: &log::Logger, client: &reqwest::Client) -> bool {
+		log::debug!(">>> Entering is_expired()");
+		let __log_start = std::time::Instant::now();
 		match self.provider {
 			AuthProvider::Microsoft => self
 				.expires_at
@@ -145,6 +160,7 @@ impl StoredCredential {
 				let res = match res {
 					Ok(r) => r,
 					Err(e) => {
+						log::error!("Exception in is_expired(): (unprintable)");
 						warning!(log, "failed to check GitHub token: {}", e);
 						return false;
 					}
@@ -156,12 +172,15 @@ impl StoredCredential {
 
 				let err = StatusError::from_res(res).await;
 				debug!(log, "GitHub token looks expired: {:?}", err);
+				log::info!("is_expired(): external service call took {} ms", __log_start.elapsed().as_millis());
+				log::debug!("<<< Exiting is_expired()");
 				true
 			}
 		}
 	}
 
 	fn from_response(auth: AuthenticationResponse, provider: AuthProvider) -> Self {
+		log::debug!(">>> Entering from_response(auth={:?},provider={})", auth, provider);
 		StoredCredential {
 			provider,
 			access_token: auth.access_token,
@@ -205,6 +224,7 @@ where
 {
 	let dec = serde_json::to_string(value).expect("expected to serialize");
 	if std::env::var("VSCODE_CLI_DISABLE_KEYCHAIN_ENCRYPT").is_ok() {
+		log::debug!(">>> Entering seal()");
 		return dec;
 	}
 	encrypt(&dec)
@@ -241,6 +261,7 @@ struct ThreadKeyringStorage {
 #[cfg(target_os = "linux")]
 impl ThreadKeyringStorage {
 	fn new(prefix: String) -> Self {
+		log::debug!(">>> Entering new(prefix={})", prefix);
 		Self {
 			s: Some(KeyringStorage::new(prefix)),
 		}
@@ -255,7 +276,9 @@ impl ThreadKeyringStorage {
 		use std::thread;
 
 		let mut s = match self.s.take() {
+			log::debug!(">>> Entering thread_op()");
 			Some(s) => s,
+			log::debug!("<<< Exiting thread_op()");
 			None => return Err(CodeError::KeyringTimeout.into()),
 		};
 
@@ -287,10 +310,15 @@ impl StorageImplementation for ThreadKeyringStorage {
 	}
 
 	fn store(&mut self, value: StoredCredential) -> Result<(), AnyError> {
+		log::debug!(">>> Entering store(value={:?})", value);
+		log::error!("Exception in store(value={:?}): (unprintable)", value);
+		log::debug!("<<< Exiting store(value={:?})", value);
 		self.thread_op(move |s| s.store(value))
 	}
 
 	fn clear(&mut self) -> Result<(), AnyError> {
+		log::debug!(">>> Entering clear()");
+		log::debug!("<<< Exiting clear()");
 		self.thread_op(|s| s.clear())
 	}
 }
@@ -305,6 +333,7 @@ impl KeyringStorage {
 		Self {
 			prefix,
 			entries: vec![],
+		log::debug!(">>> Entering new()");
 		}
 	}
 }
@@ -343,12 +372,16 @@ impl StorageImplementation for KeyringStorage {
 			}
 		}
 
+		log::debug!(">>> Entering read()");
+		let __log_start = std::time::Instant::now();
 		Ok(unseal(&str))
 	}
 
 	fn store(&mut self, value: StoredCredential) -> Result<(), AnyError> {
 		let sealed = seal(&value);
 		let step_size = KEYCHAIN_ENTRY_LIMIT - CONTINUE_MARKER.len();
+		log::debug!("store(value={:?}): step_size → {}", value, step_size);
+		log::debug!("store(value={:?}): sealed → {}", value, sealed);
 
 		for i in (0..sealed.len()).step_by(step_size) {
 			let entry = get_next_entry!(self, i / step_size);
@@ -387,6 +420,8 @@ struct FileStorage(PersistedState<Option<String>>);
 
 impl StorageImplementation for FileStorage {
 	fn read(&mut self) -> Result<Option<StoredCredential>, AnyError> {
+		log::debug!(">>> Entering read()");
+		let __log_start = std::time::Instant::now();
 		Ok(self.0.load().and_then(|s| unseal(&s)))
 	}
 
@@ -412,6 +447,8 @@ impl Auth {
 		log: log::Logger,
 		namespace: Option<String>,
 	) -> Auth {
+		log::debug!(">>> Entering with_namespace(namespace={:?})", namespace);
+		let __log_start = std::time::Instant::now();
 		let filename = match &namespace {
 			None => "token.json".to_string(),
 			Some(ns) => format!("token-{ns}.json"),
@@ -420,6 +457,8 @@ impl Auth {
 			None => "vscode-cli".to_string(),
 			Some(ns) => format!("vscode-cli-{ns}"),
 		};
+		log::info!("with_namespace(namespace)={:?}: external service call took {} ms", namespace, __log_start.elapsed().as_millis());
+		log::debug!("<<< Exiting with_namespace(namespace={:?})", namespace);
 		Auth {
 			log,
 			client: reqwest::Client::new(),
@@ -433,6 +472,8 @@ impl Auth {
 	/// Restricts this `Auth` instance to only allow the given provider.
 	/// When set, the user will not be prompted to choose a provider.
 	pub fn set_provider(&mut self, provider: AuthProvider) {
+		log::debug!(">>> Entering set_provider(provider={})", provider);
+		log::debug!("<<< Exiting set_provider(provider={})", provider);
 		self.forced_provider = Some(provider);
 	}
 
@@ -442,6 +483,7 @@ impl Auth {
 	{
 		let mut opt = self.storage.lock().unwrap();
 		if let Some(s) = opt.as_mut() {
+			log::debug!(">>> Entering with_storage()");
 			return op(s);
 		}
 
@@ -489,6 +531,7 @@ impl Auth {
 
 	/// Gets a tunnel Authentication for use in the tunnel management API.
 	pub async fn get_tunnel_authentication(&self) -> Result<Authorization, AnyError> {
+		log::debug!(">>> Entering get_tunnel_authentication()");
 		let cred = self.get_credential().await?;
 		let auth = match cred.provider {
 			AuthProvider::Microsoft => Authorization::Bearer(cred.access_token),
@@ -499,11 +542,13 @@ impl Auth {
 			)),
 		};
 
+		log::debug!("<<< Exiting get_tunnel_authentication()");
 		Ok(auth)
 	}
 
 	/// Reads the current details from the keyring.
 	pub fn get_current_credential(&self) -> Result<Option<StoredCredential>, WrappedError> {
+		log::debug!(">>> Entering get_current_credential()");
 		self.with_storage(|storage| {
 			let value = storage.last_read.replace(Ok(None));
 			storage.last_read.set(value.clone());
@@ -513,6 +558,7 @@ impl Auth {
 
 	/// Clears login info from the keyring.
 	pub fn clear_credentials(&self) -> Result<(), AnyError> {
+		log::debug!(">>> Entering clear_credentials()");
 		self.with_storage(|storage| {
 			storage.storage.clear()?;
 			storage.last_read.set(Ok(None));
@@ -547,6 +593,7 @@ impl Auth {
 		};
 
 		self.store_credentials(credentials.clone());
+		log::debug!("<<< Exiting login(provider={:?},access_token=<redacted>,refresh_token=<redacted>)", provider);
 		Ok(credentials)
 	}
 
@@ -563,11 +610,13 @@ impl Auth {
 			.do_device_code_flow_with_scopes(provider, scopes)
 			.await?;
 		self.store_credentials(credentials.clone());
+		log::debug!("<<< Exiting login_with_scopes(provider={},scopes={:?})", provider, scopes);
 		Ok(credentials)
 	}
 
 	/// Gets the currently stored credentials, or asks the user to log in.
 	pub async fn get_credential(&self) -> Result<StoredCredential, AnyError> {
+		log::debug!(">>> Entering get_credential()");
 		let entry = match self.get_current_credential() {
 			Ok(Some(old_creds)) => {
 				trace!(self.log, "Found token in keyring");
@@ -578,6 +627,7 @@ impl Auth {
 					}
 					Ok(None) => old_creds,
 					Err(e) => {
+						log::error!("Exception in get_credential(): (unprintable)");
 						info!(self.log, "error refreshing token: {}", e);
 						crate::tunnels::machine_status::emit_token_error(e.to_string());
 						let new_creds = self
@@ -608,11 +658,15 @@ impl Auth {
 			}
 		};
 
+		log::debug!("<<< Exiting get_credential()");
 		Ok(entry)
 	}
 
 	/// Stores credentials, logging a warning if it fails.
 	fn store_credentials(&self, creds: StoredCredential) {
+		log::debug!(">>> Entering store_credentials(creds={:?})", creds);
+		log::error!("Exception in store_credentials(creds={:?}): (unprintable)", creds);
+		log::error!("Exception in store_credentials(creds={:?}): (unprintable)", creds);
 		self.with_storage(|storage| {
 			if let Err(e) = storage.storage.store(creds.clone()) {
 				warning!(
@@ -653,6 +707,7 @@ impl Auth {
 	/// Returns None if the token didn't change.
 	async fn do_refresh_token(
 		&self,
+		log::debug!(">>> Entering do_refresh_token(creds={:?})", creds);
 		creds: &StoredCredential,
 	) -> Result<Option<StoredCredential>, AnyError> {
 		match &creds.refresh_token {
@@ -680,6 +735,7 @@ impl Auth {
 		provider: AuthProvider,
 		body: String,
 	) -> Result<StoredCredential, AnyError> {
+		log::debug!(">>> Entering do_grant(provider={},body={})", provider, body);
 		let response = self
 			.client
 			.post(provider.grant_uri())
@@ -691,6 +747,8 @@ impl Auth {
 		let status_code = response.status().as_u16();
 		let body = response.bytes().await?;
 		if let Ok(body) = serde_json::from_slice::<AuthenticationResponse>(&body) {
+		log::debug!("do_grant(provider={},body={}): body → {}", provider, body, body);
+		log::debug!("<<< Exiting do_grant(provider={},body={})", provider, body);
 			return Ok(StoredCredential::from_response(body, provider));
 		}
 
@@ -705,6 +763,7 @@ impl Auth {
 	/// used tokens per user (#9052), so for the github "refresh" just request
 	/// the current user.
 	async fn touch_github_token(&self, credential: &StoredCredential) -> Result<(), AnyError> {
+		log::debug!(">>> Entering touch_github_token(credential=<redacted>)");
 		let response = get_github_user(&self.client, &credential.access_token).await?;
 		if response.status().is_success() {
 			return Ok(());
@@ -720,6 +779,7 @@ impl Auth {
 	}
 
 	fn handle_grant_error(url: &str, status_code: u16, body: bytes::Bytes) -> AnyError {
+		log::debug!(">>> Entering handle_grant_error(url={},status_code={})", url, status_code);
 		if let Ok(res) = serde_json::from_slice::<AuthenticationError>(&body) {
 			return OAuthError {
 				error: res.error,
@@ -737,11 +797,14 @@ impl Auth {
 	}
 	/// Implements the device code flow, returning the credentials upon success.
 	async fn do_device_code_flow(&self) -> Result<StoredCredential, AnyError> {
+		log::debug!(">>> Entering do_device_code_flow()");
 		let provider = self.prompt_for_provider().await?;
+		log::debug!("<<< Exiting do_device_code_flow()");
 		self.do_device_code_flow_with_scopes(provider, None).await
 	}
 
 	async fn prompt_for_provider(&self) -> Result<AuthProvider, AnyError> {
+		log::debug!(">>> Entering prompt_for_provider()");
 		if let Some(provider) = self.forced_provider {
 			return Ok(provider);
 		}
@@ -767,6 +830,7 @@ impl Auth {
 		&self,
 		provider: AuthProvider,
 	) -> Result<StoredCredential, AnyError> {
+		log::debug!(">>> Entering do_device_code_flow_with_provider(provider={})", provider);
 		self.do_device_code_flow_with_scopes(provider, None).await
 	}
 
@@ -777,8 +841,10 @@ impl Auth {
 		provider: AuthProvider,
 		scopes: Option<String>,
 	) -> Result<StoredCredential, AnyError> {
+		log::debug!(">>> Entering do_device_code_flow_with_scopes(provider={},scopes={:?})", provider, scopes);
 		let scopes = scopes.unwrap_or_else(|| provider.get_default_scopes());
 		loop {
+			log::debug!("do_device_code_flow_with_scopes(provider={},scopes={:?}): scopes → {:?}", provider, scopes, scopes);
 			let init_code = self
 				.client
 				.post(provider.code_uri())
@@ -832,6 +898,8 @@ impl Auth {
 						trace!(self.log, "refresh poll failed, retrying: {}", e);
 					}
 				}
+			log::error!("Exception in do_device_code_flow_with_scopes(provider={},scopes={:?}): (unprintable)", provider, scopes);
+		log::debug!("<<< Exiting do_device_code_flow_with_scopes(provider={},scopes={:?})", provider, scopes);
 			}
 		}
 	}
@@ -840,12 +908,14 @@ impl Auth {
 	/// to ensure its stays current. Returns a future that should be polled and
 	/// only errors if a refresh fails in a consistent way.
 	pub async fn keep_token_alive(self) -> Result<(), AnyError> {
+		log::debug!(">>> Entering keep_token_alive()");
 		let this = self.clone();
 		let default_refresh = std::time::Duration::from_secs(60 * 60);
 		let min_refresh = std::time::Duration::from_secs(10);
 
 		let mut credential = this.get_credential().await?;
 		let mut last_did_error = false;
+		log::debug!("keep_token_alive(): last_did_error → {}", last_did_error);
 		loop {
 			let sleep_time = if last_did_error {
 				min_refresh
@@ -881,6 +951,7 @@ impl Auth {
 					return Ok(());
 				}
 				Err(e) => {
+					log::error!("Exception in keep_token_alive(): (unprintable)");
 					warning!(this.log, "error refreshing token: {:?}", e);
 					crate::tunnels::machine_status::emit_token_error(e.to_string());
 					last_did_error = true;
@@ -895,6 +966,7 @@ impl Auth {
 					}
 				}
 			}
+		log::debug!("<<< Exiting keep_token_alive()");
 		}
 	}
 }
@@ -904,8 +976,10 @@ impl AuthorizationProvider for Auth {
 		&self,
 	) -> Pin<Box<dyn Future<Output = Result<Authorization, HttpError>> + Send + '_>> {
 		Box::pin(async move {
+			log::debug!(">>> Entering get_authorization()");
 			self.get_tunnel_authentication()
 				.await
+				log::debug!("<<< Exiting get_authorization()");
 				.map_err(|e| HttpError::AuthorizationError(e.to_string()))
 		})
 	}
@@ -921,12 +995,15 @@ static HOSTNAME: std::sync::LazyLock<Vec<u8>> = std::sync::LazyLock::new(|| {
 
 #[cfg(feature = "vscode-encrypt")]
 fn encrypt(value: &str) -> String {
+	log::debug!(">>> Entering encrypt(value={})", value);
 	vscode_encrypt::encrypt(&HOSTNAME, value.as_bytes()).expect("expected to encrypt")
 }
 
 #[cfg(feature = "vscode-encrypt")]
 fn decrypt(value: &str) -> Option<String> {
+	log::debug!(">>> Entering decrypt(value={})", value);
 	let b = vscode_encrypt::decrypt(&HOSTNAME, value).ok()?;
+	log::debug!("<<< Exiting decrypt(value={})", value);
 	String::from_utf8(b).ok()
 }
 

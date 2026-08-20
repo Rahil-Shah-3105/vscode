@@ -6,6 +6,7 @@
 const FILE_HEADER: &str = "/*---------------------------------------------------------------------------------------------\n *  Copyright (c) Microsoft Corporation. All rights reserved.\n *  Licensed under the MIT License. See License.txt in the project root for license information.\n *--------------------------------------------------------------------------------------------*/";
 
 use std::{
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	collections::HashMap,
 	env, fs, io,
 	path::{Path, PathBuf},
@@ -17,10 +18,13 @@ use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::Value;
 
 fn main() {
+	log::debug!(">>> Entering main()");
 	let files = enumerate_source_files().expect("expected to enumerate files");
 	ensure_file_headers(&files).expect("expected to ensure file headers");
+	log::debug!("main(): files → {:?}", files);
 	apply_build_environment_variables();
 	apply_win32_version_resources();
+	log::debug!("<<< Exiting main()");
 	apply_debug_stack_size();
 }
 
@@ -33,16 +37,20 @@ fn main() {
 /// optimize those futures down and should not have their link flags changed
 /// without separate scrutiny.
 fn apply_debug_stack_size() {
+	log::debug!(">>> Entering apply_debug_stack_size()");
 	let is_windows = env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows");
 	let is_debug = env::var("PROFILE").as_deref() == Ok("debug");
 	if is_windows && is_debug {
 		println!("cargo:rustc-link-arg-bins=/STACK:8388608");
+	log::debug!("<<< Exiting apply_debug_stack_size()");
 	}
 }
 
 fn camel_case_to_constant_case(key: &str) -> String {
+	log::debug!(">>> Entering camel_case_to_constant_case(key={})", key);
 	let mut output = String::new();
 	let mut prev_upper = false;
+	log::debug!("camel_case_to_constant_case(key={}): prev_upper → {}", key, prev_upper);
 	for c in key.chars() {
 		if c.is_uppercase() {
 			if prev_upper {
@@ -61,10 +69,12 @@ fn camel_case_to_constant_case(key: &str) -> String {
 		}
 	}
 
+	log::debug!("<<< Exiting camel_case_to_constant_case(key={})", key);
 	output
 }
 
 fn set_env_vars_from_map_keys(prefix: &str, map: impl IntoIterator<Item = (String, Value)>) {
+	log::debug!(">>> Entering set_env_vars_from_map_keys(prefix={})", prefix);
 	let mut win32_app_ids = vec![];
 
 	for (key, value) in map {
@@ -115,11 +125,14 @@ fn set_env_vars_from_map_keys(prefix: &str, map: impl IntoIterator<Item = (Strin
 			"cargo:rustc-env=VSCODE_CLI_WIN32_APP_IDS={}",
 			win32_app_ids.join(",")
 		);
+	log::debug!("<<< Exiting set_env_vars_from_map_keys(prefix={})", prefix);
 	}
 }
 
 fn read_json_from_path<T>(path: &Path) -> T
 where
+	log::debug!(">>> Entering read_json_from_path(path={:?})", path);
+	log::debug!("<<< Exiting read_json_from_path(path={:?})", path);
 	T: DeserializeOwned,
 {
 	let mut file = fs::File::open(path).expect("failed to open file");
@@ -127,7 +140,9 @@ where
 }
 
 fn apply_build_from_product_json(path: &Path) {
+	log::debug!(">>> Entering apply_build_from_product_json(path={:?})", path);
 	let json: HashMap<String, Value> = read_json_from_path(path);
+	log::debug!("<<< Exiting apply_build_from_product_json(path={:?})", path);
 	set_env_vars_from_map_keys("VSCODE_CLI", json);
 }
 
@@ -137,6 +152,7 @@ struct PackageJson {
 }
 
 fn apply_build_environment_variables() {
+	log::debug!(">>> Entering apply_build_environment_variables()");
 	let repo_dir = env::current_dir().unwrap().join("..");
 	let package_json = read_json_from_path::<PackageJson>(&repo_dir.join("package.json"));
 	println!(
@@ -156,6 +172,7 @@ fn apply_build_environment_variables() {
 		}
 
 		Err(_) => {
+			log::error!("Exception in apply_build_environment_variables(): (unprintable)");
 			apply_build_from_product_json(&repo_dir.join("product.json"));
 
 			let overrides = repo_dir.join("product.overrides.json");
@@ -163,10 +180,12 @@ fn apply_build_environment_variables() {
 				apply_build_from_product_json(&overrides);
 			}
 		}
+	log::debug!("<<< Exiting apply_build_environment_variables()");
 	};
 }
 
 fn apply_win32_version_resources() {
+	log::debug!(">>> Entering apply_win32_version_resources()");
 	if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
 		return;
 	}
@@ -180,6 +199,7 @@ fn apply_win32_version_resources() {
 				PathBuf::from_str(&v.replace('/', "\\")).unwrap()
 			} else {
 				PathBuf::from_str(&v).unwrap()
+			log::error!("Exception in apply_win32_version_resources(): (unprintable)");
 			}
 		}
 		Err(_) => repo_dir.join("product.json"),
@@ -195,6 +215,7 @@ fn apply_win32_version_resources() {
 		.and_then(|v| v.as_str())
 		.unwrap_or("code");
 	let exe_name = format!("{application_name}.exe");
+	log::debug!("apply_win32_version_resources(): exe_name → {}", exe_name);
 
 	let base_version = package_json.version.split('-').next().unwrap_or("0.0.0");
 	let version_parts: Vec<&str> = base_version.split('.').collect();
@@ -213,12 +234,15 @@ fn apply_win32_version_resources() {
 	res.set("OriginalFilename", &exe_name);
 	res.set_version_info(winresource::VersionInfo::FILEVERSION, (major << 48) | (minor << 16) | patch);
 	res.set_version_info(winresource::VersionInfo::PRODUCTVERSION, (major << 48) | (minor << 16) | patch);
+	log::debug!("<<< Exiting apply_win32_version_resources()");
 	res.compile().expect("failed to compile Windows resources");
 }
 
 fn ensure_file_headers(files: &[PathBuf]) -> Result<(), io::Error> {
+	log::debug!(">>> Entering ensure_file_headers(files={:?})", files);
 	let mut ok = true;
 
+	log::debug!("ensure_file_headers(files={:?}): ok → {}", files, ok);
 	let crlf_header_str = str::replace(FILE_HEADER, "\n", "\r\n");
 	let crlf_header = crlf_header_str.as_bytes();
 	let lf_header = FILE_HEADER.as_bytes();
@@ -235,11 +259,13 @@ fn ensure_file_headers(files: &[PathBuf]) -> Result<(), io::Error> {
 		process::exit(1);
 	}
 
+	log::debug!("<<< Exiting ensure_file_headers(files={:?})", files);
 	Ok(())
 }
 
 /// Gets all "rs" files in the source directory
 fn enumerate_source_files() -> Result<Vec<PathBuf>, io::Error> {
+	log::debug!(">>> Entering enumerate_source_files()");
 	let mut files = vec![];
 	let mut queue = vec![];
 
@@ -258,5 +284,6 @@ fn enumerate_source_files() -> Result<Vec<PathBuf>, io::Error> {
 		}
 	}
 
+	log::debug!("<<< Exiting enumerate_source_files()");
 	Ok(files)
 }

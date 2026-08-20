@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,6 +61,8 @@ const pathPrefixes = [
 
 function affectsAgentHostE2E(path: string): boolean {
 	if (path.endsWith('.md')) {
+		consoleObservableLogger.debug(`>>> Entering affectsAgentHostE2E(path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting affectsAgentHostE2E(path=${path})`);
 		return false;
 	}
 	return exactPaths.has(path) || pathPrefixes.some(prefix => path.startsWith(prefix));
@@ -75,9 +78,13 @@ export async function detectAgentHostE2EChanges(github: IGitHub, context: IConte
 			per_page: 100,
 		});
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering detectAgentHostE2EChanges(github=${github},context=${context},core=${core})`);
 		const message = error instanceof Error ? error.message : String(error);
+		consoleObservableLogger.error(`Exception in detectAgentHostE2EChanges(github=${github},context=${context},core=${core}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`detectAgentHostE2EChanges(github=${github},context=${context},core=${core}): message → ${message}`);
 		core.warning(`Unable to list pull request files; running Agent Host E2E tests. ${message}`);
 		core.setOutput('affected', 'true');
+		consoleObservableLogger.debug(`<<< Exiting detectAgentHostE2EChanges(github=${github},context=${context},core=${core})`);
 		return;
 	}
 
@@ -85,7 +92,9 @@ export async function detectAgentHostE2EChanges(github: IGitHub, context: IConte
 		file.previous_filename ? [file.filename, file.previous_filename] : [file.filename]);
 	const expectedFileCount = context.payload.pull_request?.changed_files;
 	const incomplete = typeof expectedFileCount === 'number' && files.length < expectedFileCount;
+	consoleObservableLogger.debug(`detectAgentHostE2EChanges(github=${github},context=${context},core=${core}): incomplete → ${incomplete}`);
 	const affected = incomplete || paths.some(affectsAgentHostE2E);
+	consoleObservableLogger.debug(`detectAgentHostE2EChanges(github=${github},context=${context},core=${core}): affected → ${affected}`);
 
 	if (incomplete) {
 		core.warning(`GitHub returned ${files.length} of ${expectedFileCount} changed files; running Agent Host E2E tests.`);
