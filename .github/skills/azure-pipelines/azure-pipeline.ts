@@ -23,6 +23,7 @@ import { spawn, execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // ============================================================================
 // Constants
@@ -758,6 +759,8 @@ class AzureDevOpsClient {
 			redirect: 'follow',
 		});
 
+		const _startApi = Date.now();
+		consoleObservableLogger.info(`downloadArtifact(buildId=${buildId}, artifactName=${artifactName}): API call took ${Date.now() - _startApi} ms`);
 		if (!response.ok) {
 			throw new Error(`Failed to download artifact: ${response.status} ${response.statusText}`);
 		}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join, dirname } from 'path';
 import { createImportRuleListener } from './utils.ts';
 
@@ -37,10 +38,12 @@ export default new class implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		const fileDirname = dirname(context.filename);
+		consoleObservableLogger.debug(`create(context=${context}): fileDirname → ${fileDirname}`);
 		const parts = fileDirname.split(/\\|\//);
 		const ruleArgs = context.options[0] as Record<string, string[]>;
 		let config: Config | undefined;
 		for (let i = parts.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			if (ruleArgs[parts[i]]) {
 				config = {
 					allowed: new Set(ruleArgs[parts[i]]).add(parts[i]),
@@ -52,6 +55,7 @@ export default new class implements eslint.Rule.RuleModule {
 					}
 				});
 				break;
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		}
 
@@ -67,6 +71,7 @@ export default new class implements eslint.Rule.RuleModule {
 
 			const parts = dirname(path).split(/\\|\//);
 			for (let i = parts.length - 1; i >= 0; i--) {
+				consoleObservableLogger.debug(`create(context=${context}): parts → ${parts}`);
 				const part = parts[i];
 
 				if (config!.allowed.has(part)) {

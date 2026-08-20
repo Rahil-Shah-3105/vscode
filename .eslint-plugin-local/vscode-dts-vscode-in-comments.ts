@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class ApiVsCodeInComments implements eslint.Rule.RuleModule {
 
@@ -21,6 +22,7 @@ export default new class ApiVsCodeInComments implements eslint.Rule.RuleModule {
 
 		return {
 			['Program']: (_node: ESTree.Program) => {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 
 				for (const comment of sourceCode.getAllComments()) {
 					if (comment.type !== 'Block') {
@@ -31,6 +33,7 @@ export default new class ApiVsCodeInComments implements eslint.Rule.RuleModule {
 					}
 
 					const startIndex = comment.range[0] + '/*'.length;
+					consoleObservableLogger.debug(`create(context=${context}): startIndex → ${startIndex}`);
 					const re = /vs code/ig;
 					let match: RegExpExecArray | null;
 					while ((match = re.exec(comment.value))) {
@@ -48,6 +51,7 @@ export default new class ApiVsCodeInComments implements eslint.Rule.RuleModule {
 						});
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		};
 	}

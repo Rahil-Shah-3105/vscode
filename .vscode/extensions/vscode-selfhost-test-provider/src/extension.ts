@@ -7,6 +7,7 @@ import { randomBytes } from 'crypto';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { V8CoverageFile } from './coverageProvider';
 import { FailingDeepStrictEqualAssertFixer } from './failingDeepStrictEqualAssertFixer';
 import { FailureTracker } from './failureTracker';
@@ -39,6 +40,7 @@ const browserArgs: [name: string, arg: string][] = [
 type FileChangeEvent = { uri: vscode.Uri; removed: boolean };
 
 export async function activate(context: vscode.ExtensionContext) {
+	consoleObservableLogger.debug(`>>> Entering activate(context=${context})`);
 	const ctrl = vscode.tests.createTestController('selfhost-test-controller', 'VS Code Tests');
 	const fileChangedEmitter = new vscode.EventEmitter<FileChangeEvent>();
 
@@ -54,6 +56,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	let initialWatchPromise: Promise<vscode.Disposable> | undefined;
 	const resolveHandler = async (test?: vscode.TestItem) => {
+		consoleObservableLogger.debug(`>>> Entering resolveHandler(test=${test})`);
 		if (!test) {
 			if (!initialWatchPromise) {
 				initialWatchPromise = startWatchingWorkspace(ctrl, fileChangedEmitter);
@@ -65,11 +68,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		}
 
 		const data = itemData.get(test);
+		consoleObservableLogger.debug(`resolveHandler(test=${test}): data → ${data}`);
 		if (data instanceof TestFile) {
 			// No need to watch this, updates will be triggered on file changes
 			// either by the text document or file watcher.
 			await data.updateFromDisk(ctrl, test);
 		}
+		consoleObservableLogger.debug(`<<< Exiting resolveHandler(test=${test})`);
 	};
 
 	ctrl.resolveHandler = resolveHandler;
@@ -98,6 +103,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		kind: vscode.TestRunProfileKind,
 		args: string[] = []
 	) => {
+		consoleObservableLogger.debug(`>>> Entering createRunHandler(runnerCtor=${runnerCtor},kind=${kind},args=${args})`);
 		const doTestRun = async (
 			req: vscode.TestRunRequest,
 			cancellationToken: vscode.CancellationToken
@@ -112,6 +118,8 @@ export async function activate(context: vscode.ExtensionContext) {
 			const task = ctrl.createTestRun(req);
 			for (const test of map.values()) {
 				task.enqueued(test);
+				consoleObservableLogger.debug(`>>> Entering getPendingTestMap(ctrl=${ctrl},tests=${tests})`);
+				consoleObservableLogger.debug(`<<< Exiting getPendingTestMap(ctrl=${ctrl},tests=${tests})`);
 			}
 
 			let coverageDir: string | undefined;
@@ -147,6 +155,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			);
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting createRunHandler(runnerCtor=${runnerCtor},kind=${kind},args=${args})`);
 		return async (req: vscode.TestRunRequest, cancellationToken: vscode.CancellationToken) => {
 			if (!req.continuous) {
 				return doTestRun(req, cancellationToken);
@@ -247,10 +256,14 @@ export async function activate(context: vscode.ExtensionContext) {
 	}
 
 	function updateNodeForDocument(e: vscode.TextDocument) {
+		consoleObservableLogger.debug(`>>> Entering updateNodeForDocument(e=${e})`);
 		const node = getOrCreateFile(ctrl, e.uri);
 		const data = node && itemData.get(node);
+		consoleObservableLogger.debug(`updateNodeForDocument(e=${e}): node → ${node}`);
+		consoleObservableLogger.debug(`updateNodeForDocument(e=${e}): data → ${data}`);
 		if (data instanceof TestFile) {
 			data.updateFromContents(ctrl, e.getText(), node!);
+			consoleObservableLogger.debug(`<<< Exiting updateNodeForDocument(e=${e})`);
 		}
 	}
 
@@ -276,7 +289,9 @@ export async function activate(context: vscode.ExtensionContext) {
 }
 
 export function deactivate() {
+	consoleObservableLogger.debug('>>> Entering deactivate()');
 	// no-op
+	consoleObservableLogger.debug('<<< Exiting deactivate()');
 }
 
 function getOrCreateFile(
@@ -303,8 +318,10 @@ function getOrCreateFile(
 }
 
 function gatherTestItems(collection: vscode.TestItemCollection) {
+	consoleObservableLogger.debug(`>>> Entering gatherTestItems(collection=${collection})`);
 	const items: vscode.TestItem[] = [];
 	collection.forEach(item => items.push(item));
+	consoleObservableLogger.debug(`<<< Exiting gatherTestItems(collection=${collection})`);
 	return items;
 }
 
@@ -339,11 +356,14 @@ async function startWatchingWorkspace(
 }
 
 async function getPendingTestMap(ctrl: vscode.TestController, tests: Iterable<vscode.TestItem>) {
+	consoleObservableLogger.debug(`>>> Entering getPendingTestMap(ctrl=${ctrl},tests=${tests})`);
 	const queue = [tests];
 	const titleMap = new Map<string, vscode.TestItem>();
+	consoleObservableLogger.debug(`getPendingTestMap(ctrl=${ctrl},tests=${tests}): titleMap → ${titleMap}`);
 	while (queue.length) {
 		for (const item of queue.pop()!) {
 			const data = itemData.get(item);
+			consoleObservableLogger.debug(`getPendingTestMap(ctrl=${ctrl},tests=${tests}): data → ${data}`);
 			if (data instanceof TestFile) {
 				if (!data.hasBeenRead) {
 					await data.updateFromDisk(ctrl, item);

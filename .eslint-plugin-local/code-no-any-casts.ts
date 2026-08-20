@@ -4,11 +4,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 export default new class NoAnyCasts implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			'TSTypeAssertion[typeAnnotation.type="TSAnyKeyword"], TSAsExpression[typeAnnotation.type="TSAnyKeyword"]': (node: TSESTree.TSTypeAssertion | TSESTree.TSAsExpression) => {
 				context.report({

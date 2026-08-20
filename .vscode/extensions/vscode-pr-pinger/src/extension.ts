@@ -4,11 +4,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { graphql } from '@octokit/graphql';
 
 export function activate(context: vscode.ExtensionContext) {
+consoleObservableLogger.debug(`>>> Entering activate(context=${context})`);
 
 	const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1);
+	consoleObservableLogger.debug(`activate(context=${context}): item → ${item}`);
 	context.subscriptions.push(item);
 
 	let session: vscode.AuthenticationSession | undefined;
@@ -42,6 +45,7 @@ export function activate(context: vscode.ExtensionContext) {
 	}));
 
 	async function updateItem(afterAway?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateItem(afterAway=${afterAway})`);
 		const currentSession = session;
 
 		if (!currentSession) {
@@ -57,6 +61,7 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 
 		const tooLongAgo = Date.now() - 1000 * 60 * 60 * 24 * 4;
+		consoleObservableLogger.debug(`updateItem(afterAway=${afterAway}): tooLongAgo → ${tooLongAgo}`);
 		const data: Query = await graphql(query, { headers: { authorization: `Bearer ${currentSession.accessToken}` } });
 
 		const prs = data.repository.pullRequests.edges.map(edge => edge.node)
@@ -66,6 +71,7 @@ export function activate(context: vscode.ExtensionContext) {
 			.filter(({ date }) => date.getTime() > tooLongAgo) // not dated
 			.sort((a, b) => b.date.getTime() - a.date.getTime()); // sorted
 
+		consoleObservableLogger.debug(`updateItem(afterAway=${afterAway}): prs → ${prs}`);
 		if (prs.length === 0) {
 			return;
 		}
@@ -73,6 +79,7 @@ export function activate(context: vscode.ExtensionContext) {
 		// Unless forced you only need to review with a certain chance
 		if (!afterAway) {
 			const chance = Math.ceil(prs.length / 7);
+			consoleObservableLogger.debug(`updateItem(afterAway=${afterAway}): chance → ${chance}`);
 			if (Math.random() > chance) {
 				return;
 			}
@@ -80,6 +87,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 		// pick a random PR so that not everyone gets the same one
 		const n = Math.floor(Math.random() * prs.length);
+		consoleObservableLogger.debug(`updateItem(afterAway=${afterAway}): n → ${n}`);
 		const pr = prs[n].pr;
 
 		item.text = makeLabel(pr);
@@ -90,12 +98,14 @@ export function activate(context: vscode.ExtensionContext) {
 
 		// refresh every 20 seconds
 		const checkHandle = setInterval(async function () {
+			consoleObservableLogger.debug(`>>> Entering setInterval(Check=${Check})`);
 			const data: Check = await graphql(check, {
 				pr: pr.number,
 				headers: { authorization: `Bearer ${currentSession.accessToken}` },
 			});
 			if (!needsTeamReview(data.repository.pullRequest)) {
 				currentShow?.dispose();
+				consoleObservableLogger.debug(`<<< Exiting setInterval(Check=${Check})`);
 			}
 		}, 1000 * 20);
 		currentShow = new vscode.Disposable(() => {
@@ -103,6 +113,7 @@ export function activate(context: vscode.ExtensionContext) {
 			currentShow = undefined;
 			item.hide();
 		});
+		consoleObservableLogger.debug(`<<< Exiting updateItem(afterAway=${afterAway})`);
 	}
 
 	vscode.authentication.getSession('github', ['repo']).then(_session => {
@@ -112,11 +123,14 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const handle = setInterval(updateItem, 1000 * 60 * 10); // update every 10 minutes
 	context.subscriptions.push(new vscode.Disposable(() => clearInterval(handle)));
+	consoleObservableLogger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 function makeLabel(pr: PrInfo): string {
 	const style = vscode.workspace.getConfiguration('prpinger').get<'short' | 'number'>('presentation');
+	consoleObservableLogger.debug(`makeLabel(pr=${pr}): style → ${style}`);
 	if (style === 'number') {
+		consoleObservableLogger.debug(`>>> Entering makeLabel(pr=${pr})`);
 		return `$(git-pull-request) #${pr.number}`;
 	}
 

@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 export default new class ApiEventNaming implements eslint.Rule.RuleModule {
@@ -27,11 +28,14 @@ export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		const config = context.options[0] as { allowed: string[]; verbs: string[] };
+		consoleObservableLogger.debug(`create(context=${context}): config → ${config}`);
 		const allowed = new Set(config.allowed);
+		consoleObservableLogger.debug(`create(context=${context}): allowed → ${allowed}`);
 		const verbs = new Set(config.verbs);
 
 		return {
 			['TSTypeAnnotation TSTypeReference Identifier[name="Event"]']: (node: ESTree.Identifier) => {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 
 				const def = (node as TSESTree.Identifier).parent?.parent?.parent;
 				const ident = this.getIdent(def);
@@ -50,6 +54,7 @@ export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 				}
 
 				const match = ApiEventNaming._nameRegExp.exec(ident.name);
+				consoleObservableLogger.debug(`create(context=${context}): match → ${match}`);
 				if (!match) {
 					context.report({
 						node: ident,
@@ -70,7 +75,9 @@ export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 				// check that a subject (if present) has occurred
 				if (match[3]) {
 					const regex = new RegExp(match[3], 'ig');
+					consoleObservableLogger.debug(`create(context=${context}): regex → ${regex}`);
 					const parts = context.sourceCode.getText().split(regex);
+					consoleObservableLogger.debug(`create(context=${context}): parts → ${parts}`);
 					if (parts.length < 3) {
 						context.report({
 							node: ident,
@@ -79,12 +86,15 @@ export default new class ApiEventNaming implements eslint.Rule.RuleModule {
 						});
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		};
 	}
 
 	private getIdent(def: TSESTree.Node | undefined): TSESTree.Identifier | undefined {
 		if (!def) {
+			consoleObservableLogger.debug(`>>> Entering getIdent(def=${def})`);
+			consoleObservableLogger.debug(`<<< Exiting getIdent(def=${def})`);
 			return;
 		}
 

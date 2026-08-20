@@ -6,6 +6,7 @@
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class VscodeDtsUseExport implements eslint.Rule.RuleModule {
 
@@ -19,12 +20,14 @@ export default new class VscodeDtsUseExport implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		return {
 			['TSModuleDeclaration :matches(TSInterfaceDeclaration, ClassDeclaration, VariableDeclaration, TSEnumDeclaration, TSTypeAliasDeclaration)']: (node: ESTree.Node) => {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 				const parent = (node as TSESTree.Node).parent;
 				if (parent && parent.type !== TSESTree.AST_NODE_TYPES.ExportNamedDeclaration) {
 					context.report({
 						node,
 						messageId: 'useExport'
 					});
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				}
 			}
 		};

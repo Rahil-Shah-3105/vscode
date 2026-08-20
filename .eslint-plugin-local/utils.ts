@@ -5,13 +5,16 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 export function createImportRuleListener(validateImport: (node: TSESTree.Literal, value: string) => any): eslint.Rule.RuleListener {
 
 	function _checkImport(node: TSESTree.Node | null) {
+		consoleObservableLogger.debug(`>>> Entering _checkImport(node=${node})`);
 		if (node && node.type === 'Literal' && typeof node.value === 'string') {
 			validateImport(node, node.value);
+			consoleObservableLogger.debug(`<<< Exiting _checkImport(node=${node})`);
 		}
 	}
 

@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree, AST_NODE_TYPES } from '@typescript-eslint/utils';
 
 export default new class ApiLiteralOrTypes implements eslint.Rule.RuleModule {
@@ -19,8 +20,10 @@ export default new class ApiLiteralOrTypes implements eslint.Rule.RuleModule {
 
 		return {
 			['TSDeclareFunction Identifier[name=/create.*/]']: (node: ESTree.Node) => {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 
 				const decl = (node as TSESTree.Identifier).parent as TSESTree.FunctionDeclaration;
+				consoleObservableLogger.debug(`create(context=${context}): decl → ${decl}`);
 
 				if (decl.returnType?.typeAnnotation.type !== AST_NODE_TYPES.TSTypeReference) {
 					return;
@@ -36,6 +39,7 @@ export default new class ApiLiteralOrTypes implements eslint.Rule.RuleModule {
 						messageId: 'sync'
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		};
 	}

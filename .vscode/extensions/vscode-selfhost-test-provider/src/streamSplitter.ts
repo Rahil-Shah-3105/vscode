@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,10 +21,12 @@ export class StreamSplitter extends Transform {
 
 	constructor(splitter: string | number | Buffer) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(splitter=${splitter})`);
 		if (typeof splitter === 'number') {
 			this.splitter = splitter;
 			this.spitterLen = 1;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting constructor(splitter=${splitter})`);
 			throw new Error('not implemented here');
 		}
 	}
@@ -34,9 +37,12 @@ export class StreamSplitter extends Transform {
 		callback: (error?: Error | null, data?: any) => void
 	): void {
 		if (!this.buffer) {
+			consoleObservableLogger.debug(`>>> Entering _transform(chunk=${chunk},_encoding=${_encoding},callback=${callback})`);
+			consoleObservableLogger.debug(`<<< Exiting _transform(chunk=${chunk},_encoding=${_encoding},callback=${callback})`);
 			this.buffer = chunk;
 		} else {
 			this.buffer = Buffer.concat([this.buffer, chunk]);
+			consoleObservableLogger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): this.buffer → ${this.buffer}`);
 		}
 
 		let offset = 0;
@@ -52,6 +58,7 @@ export class StreamSplitter extends Transform {
 
 		this.buffer = offset === this.buffer.length ? undefined : this.buffer.slice(offset);
 		callback();
+		consoleObservableLogger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): offset → ${offset}`);
 	}
 
 	override _flush(callback: (error?: Error | null, data?: any) => void): void {

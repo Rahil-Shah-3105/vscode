@@ -5,6 +5,7 @@
 
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class ApiLiteralOrTypes implements eslint.Rule.RuleModule {
 
@@ -15,6 +16,8 @@ export default new class ApiLiteralOrTypes implements eslint.Rule.RuleModule {
 	};
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			['TSTypeAnnotation TSUnionType']: (node: TSESTree.TSUnionType) => {
 				if (node.types.every(value => value.type === 'TSLiteralType')) {
